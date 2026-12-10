@@ -457,6 +457,13 @@ sender:currentUser.uid,text,createdAt:serverTimestamp()
 input.value="";
 }catch(e){alert(e.message);}
 });
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("FriendsMe app ready"))
+      .catch(error => console.log("Service Worker error:", error));
+  });
+}
 </script>
 </body>
 </html>
