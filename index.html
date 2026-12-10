@@ -57,6 +57,7 @@ footer{text-align:center;color:#888;padding:20px;font-size:12px}
 <option value="Boy">Boy</option>
 <option value="Other">Other</option>
 </select>
+<input id="dob" type="date" placeholder="Date of Birth">
 </div>
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password (minimum 6 characters)">
@@ -88,6 +89,8 @@ footer{text-align:center;color:#888;padding:20px;font-size:12px}
 <option value="Boy">Boy</option>
 <option value="Other">Other</option>
 </select>
+<label>Date of Birth</label>
+<input id="editDob" type="date">
 <textarea id="bio" placeholder="Write something about yourself"></textarea>
 <input id="dpFile" type="file" accept="image/*">
 <img id="dpPreview" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:none">
@@ -189,6 +192,22 @@ document.getElementById("dpFile").addEventListener("change", e=>{
   preview.src = URL.createObjectURL(file);
   preview.style.display = "block";
 });
+function isAdult(dob){
+  if(!dob) return false;
+
+  const birth = new Date(dob);
+  const today = new Date();
+
+  let age = today.getFullYear() - birth.getFullYear();
+
+  const month = today.getMonth() - birth.getMonth();
+
+  if(month < 0 || (month === 0 && today.getDate() < birth.getDate())){
+    age--;
+  }
+
+  return age >= 18;
+}
 let currentUser = null;
 let currentProfile = null;
 let activeFriend = null;
@@ -235,10 +254,14 @@ document.getElementById("authMsg").textContent = "Login with your registered ema
 window.signup = async function(){
 const name = document.getElementById("name").value.trim();
 const gender = document.getElementById("gender").value;
+const dob = document.getElementById("dob").value;
 const email = document.getElementById("email").value.trim();
 const password = document.getElementById("password").value;
 const msg = document.getElementById("authMsg");
-
+if(!isAdult(dob)){
+  msg.textContent = "Dating features ke liye age 18+ honi chahiye.";
+  return;
+}
 if(!name || !gender || !email || password.length < 6){
 msg.textContent = "Enter all details. Password must be at least 6 characters.";
 return;
@@ -246,7 +269,7 @@ return;
 try{
 const result = await createUserWithEmailAndPassword(auth,email,password);
 await setDoc(doc(db,"users",result.user.uid),{
-uid:result.user.uid,name,gender,bio:"",photoUrl:"",
+uid:result.user.uid,name,gender,dob,bio:"",photoUrl:"",
 online:true,createdAt:serverTimestamp()
 });
 msg.textContent = "Account created!";
@@ -287,6 +310,7 @@ await updateDoc(ref,{online:true});
 document.getElementById("welcome").textContent = "Welcome, "+currentProfile.name+"!";
 document.getElementById("editName").value = currentProfile.name || "";
 document.getElementById("editGender").value = currentProfile.gender || "Other";
+document.getElementById("editDob").value = currentProfile.dob || "";
 document.getElementById("bio").value = currentProfile.bio || "";
 const dpPreview = document.getElementById("dpPreview");
 if(currentProfile.photoUrl){
