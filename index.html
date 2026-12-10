@@ -27,6 +27,24 @@ nav{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}nav button{flex:1;min-widt
 .msg.mine{background:#7046dc;color:white;margin-left:auto}.msg img{max-width:190px;border-radius:9px;display:block}
 .row{display:flex;gap:6px}.row>*{min-width:0;flex:1}footer{text-align:center;color:#888;padding:18px;font-size:12px}
 small{color:#777}.pill{display:inline-block;background:#eee7ff;color:#5934b5;padding:5px 9px;border-radius:20px;font-size:12px}
+
+/* FriendsMe clean mobile app layout */
+.container{max-width:760px;margin:0 auto;padding:12px 12px 105px}
+#appSection>.card:first-child{position:sticky;top:0;z-index:5;border:1px solid #eee}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;justify-content:space-around;align-items:center;gap:0;margin:0;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#fff;border-top:1px solid #e9e4f5;box-shadow:0 -5px 20px #24144a12}
+#bottomNav button{flex:1;min-width:0;margin:0;padding:5px 2px;background:transparent;color:#777;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}
+#bottomNav button span{font-size:22px;line-height:24px}
+#bottomNav button small{font-size:10px;color:inherit}
+#bottomNav button.active{background:#f0eaff;color:#7046dc;font-weight:bold}
+#appSection>section.card{margin:12px 0 18px;padding:17px}
+.homeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:16px}
+.homeTile{min-height:94px;background:#f5f1ff;color:#39256f;border:1px solid #e8defe;border-radius:15px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:14px;text-align:left}
+.homeTile b{font-size:24px;color:#7046dc}
+.homeTile span{font-size:13px;font-weight:600}
+#adminHomeTile.hidden{display:none!important}
+#chatTab #messages{height:min(48vh,420px)}
+@media(min-width:650px){.homeGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#bottomNav{left:50%;right:auto;transform:translateX(-50%);width:min(760px,100%);border-left:1px solid #eee;border-right:1px solid #eee;border-radius:16px 16px 0 0}}
+
 </style>
 </head>
 <body>
@@ -47,15 +65,27 @@ small{color:#777}.pill{display:inline-block;background:#eee7ff;color:#5934b5;pad
 
 <section id="appSection" class="hidden">
 <div class="card"><div class="row"><div><b id="welcome">Welcome</b><div class="muted">FriendsMe account</div></div><button class="secondary" onclick="logout()">Logout</button></div></div>
-<nav>
-<button onclick="showTab('profile')">Profile</button><button onclick="showTab('discover')">Discover</button>
-<button onclick="showTab('dating')">❤️ Dating</button><button onclick="showTab('likes')">Likes</button>
-<button onclick="showTab('matches')">Matches</button><button onclick="showTab('nearby')">Nearby</button>
-<button onclick="showTab('requests')">Requests</button><button onclick="showTab('friends')">Friends</button>
-<button onclick="showTab('posts')">Posts</button><button onclick="showTab('notifications')">🔔 Alerts</button>
-<button id="adminNav" class="hidden" onclick="showTab('admin')">Admin</button>
+<nav id="bottomNav" aria-label="Main navigation">
+<button data-tab="home" onclick="showTab('home')"><span>⌂</span><small>Home</small></button>
+<button data-tab="dating" onclick="showTab('dating')"><span>♡</span><small>Dating</small></button>
+<button data-tab="nearby" onclick="showTab('nearby')"><span>⌖</span><small>Nearby</small></button>
+<button data-tab="friends" onclick="showTab('friends')"><span>▣</span><small>Chat</small></button>
+<button data-tab="profile" onclick="showTab('profile')"><span>◉</span><small>Profile</small></button>
 </nav>
 
+<section id="homeTab" class="card hidden">
+<h2>Welcome to FriendsMe 💜</h2><p class="muted">What would you like to do today?</p>
+<div class="homeGrid">
+<button class="homeTile" onclick="showTab('discover')"><b>＋</b><span>Find Friends</span></button>
+<button class="homeTile" onclick="showTab('posts')"><b>▧</b><span>Community Posts</span></button>
+<button class="homeTile" onclick="showTab('requests')"><b>↗</b><span>Friend Requests</span></button>
+<button class="homeTile" onclick="showTab('matches')"><b>♡</b><span>My Matches</span></button>
+<button class="homeTile" onclick="showTab('likes')"><b>♥</b><span>Who Liked Me</span></button>
+<button class="homeTile" onclick="showTab('notifications')"><b>♧</b><span>Notifications</span></button>
+<button class="homeTile" onclick="showTab('blocked')"><b>⊘</b><span>Blocked Users</span></button>
+<button class="homeTile hidden" id="adminHomeTile" onclick="showTab('admin')"><b>⚙</b><span>Admin Panel</span></button>
+</div>
+</section>
 <section id="profileTab" class="card">
 <h2>My Profile</h2><input id="editName" placeholder="Name">
 <select id="editGender"><option>Boy</option><option>Girl</option><option>Other</option></select>
@@ -115,11 +145,11 @@ window.toggleLogin=()=>{loginMode=!loginMode;$("signupFields").classList.toggle(
 window.signup=async()=>{let name=$("name").value.trim(),gender=$("gender").value,dob=$("dob").value,email=$("email").value.trim(),password=$("password").value;if(!name||!gender||!email||password.length<6||!adult(dob)){ $("authMsg").textContent="Name, gender, valid email, password and age 18+ are required.";return;}try{let c=await createUserWithEmailAndPassword(auth,email,password);await setDoc(userRef(c.user.uid),{uid:c.user.uid,name,gender,dob,bio:"",photoUrl:"",photos:[],interests:[],preferredGender:"Everyone",minAge:18,maxAge:99,online:true,locationSharing:false,createdAt:serverTimestamp()});$("authMsg").textContent="Account created.";}catch(e){$("authMsg").textContent=e.message;}};
 async function login(){try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);}catch(e){$("authMsg").textContent=e.message;}}
 window.logout=async()=>{if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);if(currentUser)try{await updateDoc(userRef(currentUser.uid),{online:false,lastSeen:serverTimestamp()});}catch(e){}await signOut(auth);};
-onAuthStateChanged(auth,async user=>{currentUser=user;$("authSection").classList.toggle("hidden",!!user);$("appSection").classList.toggle("hidden",!user);if(!user)return;try{let s=await getDoc(userRef(user.uid));if(!s.exists()){await setDoc(userRef(user.uid),{uid:user.uid,name:user.email.split("@")[0],gender:"Other",dob:"",bio:"",photoUrl:"",photos:[],online:true});s=await getDoc(userRef(user.uid));}currentProfile=s.data();await updateDoc(userRef(user.uid),{online:true,lastSeen:serverTimestamp()});if(!adultProfile(currentProfile)){alert("Dating aur Nearby features ke liye profile mein 18+ date of birth zaroori hai.");}fillProfile();$("welcome").textContent="Welcome, "+(currentProfile.name||"Friend");$("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);await loadRequests();await loadFriends();await loadFeed();}catch(e){alert("Profile load error: "+e.message);}});
+onAuthStateChanged(auth,async user=>{currentUser=user;$("authSection").classList.toggle("hidden",!!user);$("appSection").classList.toggle("hidden",!user);if(!user)return;try{let s=await getDoc(userRef(user.uid));if(!s.exists()){await setDoc(userRef(user.uid),{uid:user.uid,name:user.email.split("@")[0],gender:"Other",dob:"",bio:"",photoUrl:"",photos:[],online:true});s=await getDoc(userRef(user.uid));}currentProfile=s.data();await updateDoc(userRef(user.uid),{online:true,lastSeen:serverTimestamp()});if(!adultProfile(currentProfile)){alert("Dating aur Nearby features ke liye profile mein 18+ date of birth zaroori hai.");}fillProfile();$("welcome").textContent="Welcome, "+(currentProfile.name||"Friend");$("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);await loadRequests();await loadFriends();await loadFeed();$("adminHomeTile").classList.toggle("hidden",user.uid!==ADMIN_UID);showTab("home");}catch(e){alert("Profile load error: "+e.message);}});
 function fillProfile(){$("editName").value=currentProfile.name||"";$("editGender").value=currentProfile.gender||"Other";$("editDob").value=currentProfile.dob||"";$("bio").value=currentProfile.bio||"";$("interests").value=(currentProfile.interests||[]).join(", ");$("preferredGender").value=currentProfile.preferredGender||"Everyone";$("minAge").value=currentProfile.minAge||18;$("maxAge").value=currentProfile.maxAge||99;renderMyPhotos();}
 function renderMyPhotos(){$("myPhotos").innerHTML=(currentProfile.photos||[]).map(x=>`<img src="${esc(x)}">`).join("")|| (currentProfile.photoUrl?`<img src="${esc(currentProfile.photoUrl)}">`:"");}
 window.saveProfile=async()=>{let name=$("editName").value.trim(),dob=$("editDob").value;if(!name||!adult(dob)){ $("profileMsg").textContent="Name and age 18+ DOB required.";return;}try{let photos=[...(currentProfile.photos||[])],files=[...$("profileFiles").files];if(files.length+photos.length>6)throw Error("Maximum 6 profile photos allowed. To replace old photos, remove them first (photo management will be added in next update).");for(let f of files)photos.push(await uploadImage(f));let data={name,gender:$("editGender").value,dob,bio:$("bio").value.trim(),interests:$("interests").value.split(",").map(x=>x.trim()).filter(Boolean),preferredGender:$("preferredGender").value,minAge:Math.max(18,Number($("minAge").value)||18),maxAge:Math.max(18,Number($("maxAge").value)||99),photos,photoUrl:photos[0]||currentProfile.photoUrl||""};await updateDoc(userRef(currentUser.uid),data);currentProfile={...currentProfile,...data};$("profileFiles").value="";fillProfile();$("profileMsg").textContent="Profile saved!";}catch(e){$("profileMsg").textContent=e.message;}};
-window.showTab=tab=>{["profile","discover","dating","likes","matches","nearby","requests","friends","posts","chat","notifications","blocked","admin"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==tab));if(tab==="requests")loadRequests();if(tab==="friends")loadFriends();if(tab==="posts")loadFeed();if(tab==="dating")loadDating();if(tab==="likes")loadLikes();if(tab==="matches")loadMatches();if(tab==="nearby")loadNearby();if(tab==="notifications")loadNotifications();if(tab==="blocked")loadBlocked();if(tab==="admin")loadAdmin();};
+window.showTab=tab=>{["home","profile","discover","dating","likes","matches","nearby","requests","friends","posts","chat","notifications","blocked","admin"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==tab));document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===(["discover","requests","posts","likes","matches","notifications","blocked","admin"].includes(tab)?"home":tab==="chat"?"friends":tab)));if(tab==="requests")loadRequests();if(tab==="friends")loadFriends();if(tab==="posts")loadFeed();if(tab==="dating")loadDating();if(tab==="likes")loadLikes();if(tab==="matches")loadMatches();if(tab==="nearby")loadNearby();if(tab==="notifications")loadNotifications();if(tab==="blocked")loadBlocked();if(tab==="admin")loadAdmin();};
 async function blocked(uid){let s=await getDoc(doc(db,"blocks",pair(currentUser.uid,uid)));return s.exists();}
 window.searchUsers=async()=>{let term=$("searchInput").value.trim().toLowerCase();if(term.length<2){$("userResults").textContent="Type at least 2 letters.";return;}try{let s=await getDocs(collection(db,"users"));$("userResults").innerHTML="";for(let d of s.docs){let u=d.data();if(u.uid!==currentUser.uid&&(u.name||"").toLowerCase().includes(term)&&!await blocked(u.uid)){let el=document.createElement("div");el.className="person";el.innerHTML=`<div class="personInfo">${avatar(u.photoUrl,u.name)}<div><b>${esc(u.name)}</b><div class="muted">${esc(u.gender||"")} ${ageLabel(u)}</div></div></div><button>Add Friend</button>`;el.querySelector("button").onclick=()=>sendRequest(u.uid);$("userResults").append(el);}}if(!$("userResults").children.length)$("userResults").textContent="No users found.";}catch(e){$("userResults").textContent=e.message;}};
 async function sendRequest(uid){try{let id=currentUser.uid+"_"+uid,r=doc(db,"friendRequests",id);if((await getDoc(r)).exists())throw Error("Request already exists.");await setDoc(r,{from:currentUser.uid,to:uid,status:"pending",createdAt:serverTimestamp()});await notify(uid,"friend_request",currentProfile.name+" sent you a friend request.",currentUser.uid);alert("Request sent!");}catch(e){alert(e.message);}}
