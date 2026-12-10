@@ -23,6 +23,9 @@ nav button{flex:1;min-width:75px}
 .muted{color:#777;font-size:13px}
 .person{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
 .person strong{display:block}
+.personInfo{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#eee;flex-shrink:0}
+.avatarFallback{width:44px;height:44px;border-radius:50%;background:#e9e1ff;color:#7046dc;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
 #messages{height:300px;overflow:auto;background:#f8f7fc;padding:10px;border-radius:10px}
 .msg{background:#e9e1ff;padding:9px 12px;border-radius:12px;margin:7px 0;max-width:85%;overflow-wrap:anywhere}
 .msg.mine{background:#7046dc;color:white;margin-left:auto}
@@ -143,7 +146,36 @@ let currentProfile = null;
 let activeFriend = null;
 let stopMessages = null;
 let loginMode = false;
+function makeAvatar(photoUrl,name){
+const wrap=document.createElement("div");
+if(photoUrl){
+const img=document.createElement("img");
+img.className="avatar";
+img.src=photoUrl;
+img.alt=(name||"User")+" profile photo";
+img.onerror=()=>{
+const fallback=document.createElement("div");
+fallback.className="avatarFallback";
+fallback.textContent=(name||"U").charAt(0).toUpperCase();
+img.replaceWith(fallback);
+};
+wrap.append(img);
+}else{
+const fallback=document.createElement("div");
+fallback.className="avatarFallback";
+fallback.textContent=(name||"U").charAt(0).toUpperCase();
+wrap.append(fallback);
+}
+return wrap;
+}
 
+function lastSeenText(user){
+if(user.online)return "🟢 Online";
+if(user.lastSeen && typeof user.lastSeen.toDate==="function"){
+return "Last seen: "+user.lastSeen.toDate().toLocaleString();
+}
+return "⚪ Offline";
+}
 window.showLogin = function(){
 loginMode = true;
 document.getElementById("signupFields").classList.add("hidden");
@@ -186,7 +218,7 @@ document.getElementById("password").value
 
 window.logout = async function(){
 if(currentUser){
-try{await updateDoc(doc(db,"users",currentUser.uid),{online:false});}catch(e){}
+try{await try{await updateDoc(doc(db,"users",currentUser.uid),{online:false,lastSeen:serverTimestamp()});}catch(e){}
 }
 await signOut(auth);
 };
@@ -251,12 +283,19 @@ if(u.uid!==currentUser.uid && (u.name||"").toLowerCase().includes(term)){
 const div=document.createElement("div");
 div.className="person";
 const info=document.createElement("div");
+info.className="personInfo";
+info.append(makeAvatar(u.photoUrl,u.name));
+
+const details=document.createElement("div");
 const strong=document.createElement("strong");
 strong.textContent=u.name||"User";
+
 const small=document.createElement("span");
 small.className="muted";
-small.textContent=(u.gender||"")+" · "+(u.online?"Online":"Offline");
-info.append(strong,small);
+small.textContent=(u.gender||"")+" · "+lastSeenText(u);
+
+details.append(strong,small);
+info.append(details);
 const btn=document.createElement("button");
 btn.textContent="Add Friend";
 btn.onclick=()=>sendRequest(u.uid);
@@ -292,11 +331,28 @@ const r=d.data();
 const user=await getDoc(doc(db,"users",r.from));
 const u=user.data()||{};
 const div=document.createElement("div");div.className="person";
-const name=document.createElement("strong");name.textContent=u.name||"Friend";
-const btn=document.createElement("button");btn.textContent="Accept";
+const info=document.createElement("div");
+info.className="personInfo";
+info.append(makeAvatar(u.photoUrl,u.name));
+
+const details=document.createElement("div");
+const name=document.createElement("strong");
+name.textContent=u.name||"Friend";
+
+const status=document.createElement("div");
+status.className="muted";
+status.textContent=lastSeenText(u);
+
+details.append(name,status);
+info.append(details);
+
+const btn=document.createElement("button");
+btn.textContent="Accept";
 btn.onclick=()=>acceptRequest(d.id,r.from);
-div.append(name,btn);box.append(div);
-}
+
+div.append(info,btn);
+box.append(div);
+
 if(!box.children.length)box.textContent="No new requests.";
 }catch(e){box.textContent=e.message;}
 }
@@ -325,11 +381,27 @@ const friendUid=ids.find(id=>id!==currentUser.uid);
 const user=await getDoc(doc(db,"users",friendUid));
 const u=user.data()||{};
 const div=document.createElement("div");div.className="person";
-const info=document.createElement("strong");info.textContent=u.name||"Friend";
-const btn=document.createElement("button");btn.textContent="Chat";
+const const info=document.createElement("div");
+info.className="personInfo";
+info.append(makeAvatar(u.photoUrl,u.name));
+
+const details=document.createElement("div");
+const name=document.createElement("strong");
+name.textContent=u.name||"Friend";
+
+const status=document.createElement("div");
+status.className="muted";
+status.textContent=lastSeenText(u);
+
+details.append(name,status);
+info.append(details);
+
+const btn=document.createElement("button");
+btn.textContent="Chat";
 btn.onclick=()=>openChat(friendUid,u.name||"Friend");
-div.append(info,btn);box.append(div);
-}
+
+div.append(info,btn);
+box.append(div);
 if(!box.children.length)box.textContent="You have no friends yet. Find new friends!";
 }catch(e){box.textContent=e.message;}
 }
