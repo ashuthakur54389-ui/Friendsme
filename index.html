@@ -144,7 +144,37 @@ measurementId: "G-4N4SJW1BBP"
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const CLOUD_NAME = "m0ii1pts";
+const UPLOAD_PRESET = "friendsme_upload";
 
+async function uploadImage(file){
+  const data = new FormData();
+  data.append("file", file);
+  data.append("upload_preset", UPLOAD_PRESET);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+    { method:"POST", body:data }
+  );
+
+  const result = await response.json();
+  if(!response.ok) throw new Error(result.error?.message || "Photo upload failed");
+  return result.secure_url;
+}
+
+document.getElementById("dpFile").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")){
+    alert("Please select an image.");
+    return;
+  }
+
+  const preview = document.getElementById("dpPreview");
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+});
 let currentUser = null;
 let currentProfile = null;
 let activeFriend = null;
@@ -249,22 +279,50 @@ loadRequests();
 loadFriends();
 });
 
+
 window.saveProfile = async function(){
-if(!currentUser)return;
-const name = document.getElementById("editName").value.trim();
-if(!name){alert("Please enter your name");return;}
-try{
-await updateDoc(doc(db,"users",currentUser.uid),{
-name,
-gender:document.getElementById("editGender").value,
-bio:document.getElementById("bio").value.trim(),
-photoUrl:document.getElementById("photoUrl").value.trim()
-});
-currentProfile = (await getDoc(doc(db,"users",currentUser.uid))).data();
-document.getElementById("welcome").textContent = "Welcome, "+name+"!";
-document.getElementById("profileMsg").textContent = "Profile saved!";
-}catch(e){document.getElementById("profileMsg").textContent=e.message;}
+  if(!currentUser)return;
+
+  const name = document.getElementById("editName").value.trim();
+  const file = document.getElementById("dpFile").files[0];
+  const msg = document.getElementById("profileMsg");
+
+  if(!name){
+    alert("Please enter your name");
+    return;
+  }
+
+  try{
+    let photoUrl = currentProfile?.photoUrl || "";
+
+    if(file){
+      if(!file.type.startsWith("image/")){
+        alert("Please select an image");
+        return;
+      }
+      if(file.size > 5 * 1024 * 1024){
+        alert("Photo must be smaller than 5 MB");
+        return;
+      }
+      msg.textContent = "Uploading photo...";
+      photoUrl = await uploadImage(file);
+    }
+
+    await updateDoc(doc(db,"users",currentUser.uid),{
+      name,
+      gender:document.getElementById("editGender").value,
+      bio:document.getElementById("bio").value.trim(),
+      photoUrl
+    });
+
+    currentProfile = (await getDoc(doc(db,"users",currentUser.uid))).data();
+    document.getElementById("welcome").textContent = "Welcome, "+name+"!";
+    msg.textContent = "Profile saved!";
+  }catch(e){
+    msg.textContent = e.message;
+  }
 };
+
 
 window.showTab = function(tab){
 ["profile","discover","requests","friends","chat"].forEach(t=>{
