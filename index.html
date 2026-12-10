@@ -415,12 +415,70 @@ window.saveProfile = async function(){
 };
 
 
+async function loadPosts(){
+  const box = document.getElementById("feedPosts");
+  box.textContent = "Loading posts...";
+
+  try{
+    const snap = await getDocs(
+      query(collection(db,"posts"),orderBy("createdAt","desc"))
+    );
+
+    box.innerHTML = "";
+
+    if(snap.empty){
+      box.textContent = "Abhi koi post nahi hai.";
+      return;
+    }
+
+    snap.forEach(d=>{
+      const p = d.data();
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const author = document.createElement("div");
+      author.className = "personInfo";
+      author.append(makeAvatar(p.authorPhoto,p.authorName));
+
+      const name = document.createElement("strong");
+      name.textContent = p.authorName || "User";
+      author.append(name);
+      card.append(author);
+
+      const caption = document.createElement("p");
+      caption.textContent = p.caption || "";
+      card.append(caption);
+
+      const gallery = document.createElement("div");
+      gallery.style.display = "grid";
+      gallery.style.gridTemplateColumns = "repeat(2,1fr)";
+      gallery.style.gap = "6px";
+
+      (p.images || []).forEach(url=>{
+        const img = document.createElement("img");
+        img.src = url;
+        img.style.width = "100%";
+        img.style.borderRadius = "10px";
+        img.style.objectFit = "cover";
+        img.onclick = ()=>window.open(url,"_blank");
+        gallery.append(img);
+      });
+
+      card.append(gallery);
+      box.append(card);
+    });
+  }catch(e){
+    box.textContent = e.message;
+  }
+}
+
 window.showTab = function(tab){
 ["profile","discover","requests","friends","chat"].forEach(t=>{
 document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
 });
 if(tab==="requests")loadRequests();
 if(tab==="friends")loadFriends();
+if(tab==="posts")loadPosts();
 };
 
 window.searchUsers = async function(){
