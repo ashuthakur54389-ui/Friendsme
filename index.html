@@ -473,7 +473,7 @@ async function loadPosts(){
 }
 
 window.showTab = function(tab){
-["profile","discover","requests","friends","chat"].forEach(t=>{
+["profile","discover","requests","friends","chat","posts"].forEach(t=>{
 document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
 });
 if(tab==="requests")loadRequests();
