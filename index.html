@@ -323,6 +323,54 @@ document.getElementById("postImages").addEventListener("change", function(){
   });
 });
 
+window.createPost = async function(){
+  if(!currentUser) return;
+
+  const files = Array.from(document.getElementById("postImages").files);
+  const caption = document.getElementById("postCaption").value.trim();
+  const msg = document.getElementById("postMsg");
+
+  if(files.length === 0){
+    msg.textContent = "Please select at least one photo.";
+    return;
+  }
+
+  if(files.length > 6){
+    msg.textContent = "Maximum 6 photos allowed.";
+    return;
+  }
+
+  if(files.some(f => !f.type.startsWith("image/") || f.size > 5*1024*1024)){
+    msg.textContent = "Only images up to 5 MB each are allowed.";
+    return;
+  }
+
+  try{
+    msg.textContent = "Uploading photos...";
+
+    const images = [];
+    for(const file of files){
+      images.push(await uploadImage(file));
+    }
+
+    await addDoc(collection(db,"posts"),{
+      authorUid: currentUser.uid,
+      authorName: currentProfile.name || "User",
+      authorPhoto: currentProfile.photoUrl || "",
+      caption,
+      images,
+      createdAt: serverTimestamp()
+    });
+
+    document.getElementById("postCaption").value = "";
+    document.getElementById("postImages").value = "";
+    document.getElementById("postPreview").innerHTML = "";
+    msg.textContent = "Post shared successfully!";
+  }catch(e){
+    msg.textContent = e.message;
+  }
+};
+
 window.saveProfile = async function(){
   if(!currentUser)return;
 
