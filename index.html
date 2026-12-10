@@ -95,6 +95,19 @@ footer{text-align:center;color:#888;padding:20px;font-size:12px}
 <p id="profileMsg" class="muted"></p>
 </div>
 
+<div id="postsTab" class="card hidden">
+  <h2>Create a Post</h2>
+  <textarea id="postCaption" placeholder="What's on your mind?"></textarea>
+  <label>Select up to 6 photos</label>
+  <input id="postImages" type="file" accept="image/*" multiple>
+  <div id="postPreview"></div>
+  <button onclick="createPost()">Share Post</button>
+  <p id="postMsg" class="muted"></p>
+  <hr>
+  <h2>Public Feed</h2>
+  <div id="feedPosts">Loading posts...</div>
+</div>
+
 <div id="discoverTab" class="card hidden">
 <h2>Find New Friends</h2>
 <input id="searchInput" placeholder="Search by name..." oninput="searchUsers()">
