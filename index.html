@@ -330,7 +330,9 @@ for(const d of snap.docs){
 const r=d.data();
 const user=await getDoc(doc(db,"users",r.from));
 const u=user.data()||{};
-const div=document.createElement("div");div.className="person";
+const div=document.createElement("div");
+div.className="person";
+
 const info=document.createElement("div");
 info.className="personInfo";
 info.append(makeAvatar(u.photoUrl,u.name));
@@ -352,9 +354,11 @@ btn.onclick=()=>acceptRequest(d.id,r.from);
 
 div.append(info,btn);
 box.append(div);
-
+}
 if(!box.children.length)box.textContent="No new requests.";
-}catch(e){box.textContent=e.message;}
+}catch(e){
+box.textContent=e.message;
+}
 }
 
 async function acceptRequest(requestId,friendUid){
