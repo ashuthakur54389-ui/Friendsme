@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FriendsMe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f4f2ff;color:#24213b}
+header{background:linear-gradient(120deg,#6941df,#a44bda);color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:29px}
+header p{margin:7px 0 0}
+.container{max-width:650px;margin:auto;padding:15px}
+.card{background:white;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 3px 15px #0000000c}
+input,select,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
+button{background:#7046dc;color:white;border:0;padding:12px 17px;border-radius:9px;font-size:15px;cursor:pointer;margin:4px}
+button.secondary{background:#eee;color:#333}
+button:disabled{opacity:.5}
+nav{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+nav button{flex:1;min-width:75px}
+.hidden{display:none!important}
+.muted{color:#777;font-size:13px}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:12px 0}
+.person strong{display:block}
+#messages{height:300px;overflow:auto;background:#f8f7fc;padding:10px;border-radius:10px}
+.msg{background:#e9e1ff;padding:9px 12px;border-radius:12px;margin:7px 0;max-width:85%;overflow-wrap:anywhere}
+.msg.mine{background:#7046dc;color:white;margin-left:auto}
+#chatForm{display:flex;gap:5px}
+#chatForm input{flex:1;min-width:0}
+.status{color:#178b50}
+footer{text-align:center;color:#888;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>💜 FriendsMe</h1>
+<p>Make New Friends. Chat Freely.</p>
+</header>
+
+<div class="container">
+
+<section id="authSection" class="card">
+<h2>Welcome to FriendsMe</h2>
+<div id="signupFields">
+<input id="name" placeholder="Your name">
+<select id="gender">
+<option value="">Select gender</option>
+<option value="Girl">Girl</option>
+<option value="Boy">Boy</option>
+<option value="Other">Other</option>
+</select>
+</div>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password (minimum 6 characters)">
+<button id="signupBtn" onclick="signup()">Create Account</button>
+<button class="secondary" onclick="showLogin()">Already registered? Login</button>
+<p id="authMsg" class="muted"></p>
+</section>
+
+<section id="appSection" class="hidden">
+<div class="card">
+<h3 id="welcome">Welcome!</h3>
+<p class="muted">Your FriendsMe account</p>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+
+<nav>
+<button onclick="showTab('profile')">My Profile</button>
+<button onclick="showTab('discover')">Find Friends</button>
+<button onclick="showTab('requests')">Requests</button>
+<button onclick="showTab('friends')">My Friends</button>
+</nav>
+
+<div id="profileTab" class="card">
+<h2>My Profile</h2>
+<input id="editName" placeholder="Your name">
+<select id="editGender">
+<option value="Girl">Girl</option>
+<option value="Boy">Boy</option>
+<option value="Other">Other</option>
+</select>
+<textarea id="bio" placeholder="Write something about yourself"></textarea>
+<input id="photoUrl" type="url" placeholder="Profile photo URL (optional)">
+<button onclick="saveProfile()">Save Profile</button>
+<p id="profileMsg" class="muted"></p>
+</div>
+
+<div id="discoverTab" class="card hidden">
+<h2>Find New Friends</h2>
+<input id="searchInput" placeholder="Search by name..." oninput="searchUsers()">
+<div id="userResults">Search for people to find friends.</div>
+</div>
+
+<div id="requestsTab" class="card hidden">
+<h2>Friend Requests</h2>
+<div id="requestResults">Loading requests...</div>
+</div>
+
+<div id="friendsTab" class="card hidden">
+<h2>My Friends</h2>
+<div id="friendResults">Loading friends...</div>
+</div>
+
+<div id="chatTab" class="card hidden">
+<button class="secondary" onclick="showTab('friends')">← Back to friends</button>
+<h2 id="chatTitle">Chat</h2>
+<div id="messages"></div>
+<form id="chatForm">
+<input id="messageInput" placeholder="Write a message..." autocomplete="off">
+<button type="submit">Send</button>
+</form>
+</div>
+</section>
+</div>
+<footer>FriendsMe © 2026 | Make genuine friendships</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+getFirestore, doc, setDoc, getDoc, updateDoc, collection,
+query, where, getDocs, addDoc, onSnapshot, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyD-9QakFm9HmVFR0xc5Fq5PCyH9xOt_Mpk",
+authDomain: "friends-6cb5a.firebaseapp.com",
+projectId: "friends-6cb5a",
+storageBucket: "friends-6cb5a.firebasestorage.app",
+messagingSenderId: "977662931000",
+appId: "1:977662931000:web:1e153f6f058952a4c3b6cd",
+measurementId: "G-4N4SJW1BBP"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let currentProfile = null;
+let activeFriend = null;
+let stopMessages = null;
+let loginMode = false;
+
+window.showLogin = function(){
+loginMode = true;
+document.getElementById("signupFields").classList.add("hidden");
+document.getElementById("signupBtn").textContent = "Login";
+document.getElementById("signupBtn").onclick = login;
+document.getElementById("authMsg").textContent = "Login with your registered email.";
+};
+
+window.signup = async function(){
+const name = document.getElementById("name").value.trim();
+const gender = document.getElementById("gender").value;
+const email = document.getElementById("email").value.trim();
+const password = document.getElementById("password").value;
+const msg = document.getElementById("authMsg");
+
+if(!name || !gender || !email || password.length < 6){
+msg.textContent = "Enter all details. Password must be at least 6 characters.";
+return;
+}
+try{
+const result = await createUserWithEmailAndPassword(auth,email,password);
+await setDoc(doc(db,"users",result.user.uid),{
+uid:result.user.uid,name,gender,bio:"",photoUrl:"",
+online:true,createdAt:serverTimestamp()
+});
+msg.textContent = "Account created!";
+}catch(e){msg.textContent = e.message;}
+};
+
+window.login = async function(){
+const msg = document.getElementById("authMsg");
+try{
+await signInWithEmailAndPassword(
+auth,
+document.getElementById("email").value.trim(),
+document.getElementById("password").value
+);
+}catch(e){msg.textContent = e.message;}
+};
+
+window.logout = async function(){
+if(currentUser){
+try{await updateDoc(doc(db,"users",currentUser.uid),{online:false});}catch(e){}
+}
+await signOut(auth);
+};
+
+onAuthStateChanged(auth,async user=>{
+currentUser = user;
+document.getElementById("authSection").classList.toggle("hidden",!!user);
+document.getElementById("appSection").classList.toggle("hidden",!user);
+if(!user)return;
+
+const ref = doc(db,"users",user.uid);
+const snap = await getDoc(ref);
+if(!snap.exists()){
+await setDoc(ref,{uid:user.uid,name:user.email.split("@")[0],gender:"Other",bio:"",photoUrl:"",online:true});
+}
+currentProfile = (await getDoc(ref)).data();
+await updateDoc(ref,{online:true});
+document.getElementById("welcome").textContent = "Welcome, "+currentProfile.name+"!";
+document.getElementById("editName").value = currentProfile.name || "";
+document.getElementById("editGender").value = currentProfile.gender || "Other";
+document.getElementById("bio").value = currentProfile.bio || "";
+document.getElementById("photoUrl").value = currentProfile.photoUrl || "";
+loadRequests();
+loadFriends();
+});
+
+window.saveProfile = async function(){
+if(!currentUser)return;
+const name = document.getElementById("editName").value.trim();
+if(!name){alert("Please enter your name");return;}
+try{
+await updateDoc(doc(db,"users",currentUser.uid),{
+name,
+gender:document.getElementById("editGender").value,
+bio:document.getElementById("bio").value.trim(),
+photoUrl:document.getElementById("photoUrl").value.trim()
+});
+currentProfile = (await getDoc(doc(db,"users",currentUser.uid))).data();
+document.getElementById("welcome").textContent = "Welcome, "+name+"!";
+document.getElementById("profileMsg").textContent = "Profile saved!";
+}catch(e){document.getElementById("profileMsg").textContent=e.message;}
+};
+
+window.showTab = function(tab){
+["profile","discover","requests","friends","chat"].forEach(t=>{
+document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab);
+});
+if(tab==="requests")loadRequests();
+if(tab==="friends")loadFriends();
+};
+
+window.searchUsers = async function(){
+const term = document.getElementById("searchInput").value.trim().toLowerCase();
+const box = document.getElementById("userResults");
+if(term.length<2){box.textContent="Type at least 2 letters.";return;}
+try{
+const snap = await getDocs(collection(db,"users"));
+box.innerHTML="";
+snap.forEach(d=>{
+const u=d.data();
+if(u.uid!==currentUser.uid && (u.name||"").toLowerCase().includes(term)){
+const div=document.createElement("div");
+div.className="person";
+const info=document.createElement("div");
+const strong=document.createElement("strong");
+strong.textContent=u.name||"User";
+const small=document.createElement("span");
+small.className="muted";
+small.textContent=(u.gender||"")+" · "+(u.online?"Online":"Offline");
+info.append(strong,small);
+const btn=document.createElement("button");
+btn.textContent="Add Friend";
+btn.onclick=()=>sendRequest(u.uid);
+div.append(info,btn);
+box.append(div);
+}
+});
+if(!box.children.length)box.textContent="No users found.";
+}catch(e){box.textContent=e.message;}
+};
+
+async function sendRequest(toUid){
+try{
+const id=currentUser.uid+"_"+toUid;
+const ref=doc(db,"friendRequests",id);
+const old=await getDoc(ref);
+if(old.exists()){alert("Request already sent.");return;}
+await setDoc(ref,{
+from:currentUser.uid,to:toUid,status:"pending",createdAt:serverTimestamp()
+});
+alert("Friend request sent!");
+}catch(e){alert(e.message);}
+}
+
+async function loadRequests(){
+if(!currentUser)return;
+const box=document.getElementById("requestResults");
+try{
+const snap=await getDocs(query(collection(db,"friendRequests"),where("to","==",currentUser.uid),where("status","==","pending")));
+box.innerHTML="";
+for(const d of snap.docs){
+const r=d.data();
+const user=await getDoc(doc(db,"users",r.from));
+const u=user.data()||{};
+const div=document.createElement("div");div.className="person";
+const name=document.createElement("strong");name.textContent=u.name||"Friend";
+const btn=document.createElement("button");btn.textContent="Accept";
+btn.onclick=()=>acceptRequest(d.id,r.from);
+div.append(name,btn);box.append(div);
+}
+if(!box.children.length)box.textContent="No new requests.";
+}catch(e){box.textContent=e.message;}
+}
+
+async function acceptRequest(requestId,friendUid){
+try{
+const ids=[currentUser.uid,friendUid].sort();
+const friendshipId=ids.join("_");
+await setDoc(doc(db,"friendships",friendshipId),{
+users:ids,createdAt:serverTimestamp()
+});
+await updateDoc(doc(db,"friendRequests",requestId),{status:"accepted"});
+loadRequests();loadFriends();
+}catch(e){alert(e.message);}
+}
+
+async function loadFriends(){
+if(!currentUser)return;
+const box=document.getElementById("friendResults");
+try{
+const snap=await getDocs(query(collection(db,"friendships"),where("users","array-contains",currentUser.uid)));
+box.innerHTML="";
+for(const d of snap.docs){
+const ids=d.data().users;
+const friendUid=ids.find(id=>id!==currentUser.uid);
+const user=await getDoc(doc(db,"users",friendUid));
+const u=user.data()||{};
+const div=document.createElement("div");div.className="person";
+const info=document.createElement("strong");info.textContent=u.name||"Friend";
+const btn=document.createElement("button");btn.textContent="Chat";
+btn.onclick=()=>openChat(friendUid,u.name||"Friend");
+div.append(info,btn);box.append(div);
+}
+if(!box.children.length)box.textContent="You have no friends yet. Find new friends!";
+}catch(e){box.textContent=e.message;}
+}
+
+async function openChat(friendUid,friendName){
+activeFriend=friendUid;
+const ids=[currentUser.uid,friendUid].sort();
+const chatId=ids.join("_");
+document.getElementById("chatTitle").textContent="Chat with "+friendName;
+showTab("chat");
+const messages=document.getElementById("messages");
+messages.innerHTML="Loading messages...";
+if(stopMessages)stopMessages();
+const q=query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc"));
+stopMessages=onSnapshot(q,snap=>{
+messages.innerHTML="";
+snap.forEach(d=>{
+const m=d.data();
+const div=document.createElement("div");
+div.className="msg"+(m.sender===currentUser.uid?" mine":"");
+div.textContent=m.text||"";
+messages.append(div);
+});
+messages.scrollTop=messages.scrollHeight;
+},e=>messages.textContent=e.message);
+}
+
+document.getElementById("chatForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const input=document.getElementById("messageInput");
+const text=input.value.trim();
+if(!text||!activeFriend)return;
+const ids=[currentUser.uid,activeFriend].sort();
+const chatId=ids.join("_");
+try{
+await addDoc(collection(db,"chats",chatId,"messages"),{
+sender:currentUser.uid,text,createdAt:serverTimestamp()
+});
+input.value="";
+}catch(e){alert(e.message);}
+});
+</script>
+</body>
+</html>
