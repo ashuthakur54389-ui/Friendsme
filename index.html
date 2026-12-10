@@ -88,7 +88,8 @@ footer{text-align:center;color:#888;padding:20px;font-size:12px}
 <option value="Other">Other</option>
 </select>
 <textarea id="bio" placeholder="Write something about yourself"></textarea>
-<input id="photoUrl" type="url" placeholder="Profile photo URL (optional)">
+<input id="dpFile" type="file" accept="image/*">
+<img id="dpPreview" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:none">
 <button onclick="saveProfile()">Save Profile</button>
 <p id="profileMsg" class="muted"></p>
 </div>
